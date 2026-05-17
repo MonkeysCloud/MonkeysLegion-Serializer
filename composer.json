@@ -1,0 +1,47 @@
+{
+    "name": "monkeyscloud/monkeyslegion-serializer",
+    "description": "Attribute-driven object↔JSON/XML serializer for MonkeysLegion: property hooks, readonly DTOs, normalizer pipeline, naming strategies, PHPStan Level 9.",
+    "type": "library",
+    "license": "MIT",
+    "authors": [
+        {
+            "name": "MonkeysCloud",
+            "email": "jorge@monkeys.cloud"
+        }
+    ],
+    "require": {
+        "php": "^8.4",
+        "ext-json": "*",
+        "ext-simplexml": "*",
+        "ext-dom": "*"
+    },
+    "require-dev": {
+        "phpstan/phpstan": "^2.0",
+        "phpunit/phpunit": "^11.0"
+    },
+    "suggest": {
+        "monkeyscloud/monkeyslegion-di": "^2.0 — Required for SerializerProvider",
+        "monkeyscloud/monkeyslegion-cli": "^2.0 — Required for install command"
+    },
+    "autoload": {
+        "psr-4": {
+            "MonkeysLegion\\Serializer\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "MonkeysLegion\\Serializer\\Tests\\": "tests/"
+        }
+    },
+    "scripts": {
+        "test": "vendor/bin/phpunit",
+        "phpstan": "vendor/bin/phpstan analyse"
+    },
+    "extra": {
+        "branch-alias": {
+            "dev-main": "1.0.x-dev"
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}

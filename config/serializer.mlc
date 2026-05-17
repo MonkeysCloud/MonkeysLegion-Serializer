@@ -1,0 +1,38 @@
+# ═══════════════════════════════════════════════════════════════
+# Serializer Configuration
+# ═══════════════════════════════════════════════════════════════
+#
+# Attribute-driven object↔JSON/XML serializer.
+
+serializer {
+    # Default output format: json, xml
+    default_format  = ${SERIALIZER_FORMAT:-json}
+
+    # Property naming strategy: identity, snake_case, camelCase, kebab-case
+    naming_strategy = ${SERIALIZER_NAMING:-snake_case}
+
+    # Include null values in serialized output
+    serialize_nulls = ${SERIALIZER_NULLS:-false}
+
+    # Default date format (ISO 8601)
+    date_format     = ${SERIALIZER_DATE_FORMAT:-Y-m-d\TH:i:sP}
+
+    # Maximum object nesting depth
+    max_depth       = ${SERIALIZER_MAX_DEPTH:-10}
+
+    json {
+        # Pretty-print JSON output
+        pretty_print = ${SERIALIZER_JSON_PRETTY:-false}
+    }
+
+    xml {
+        # XML version
+        version  = "1.0"
+
+        # XML encoding
+        encoding = "UTF-8"
+
+        # Default root element tag
+        root_tag = "root"
+    }
+}
