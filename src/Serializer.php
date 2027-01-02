@@ -15,18 +15,21 @@ use MonkeysLegion\Serializer\Contracts\EncoderInterface;
 use MonkeysLegion\Serializer\Contracts\SerializerInterface;
 use MonkeysLegion\Serializer\DTO\DeserializationContext;
 use MonkeysLegion\Serializer\DTO\SerializationContext;
+use MonkeysLegion\Serializer\Encoder\CsvEncoder;
 use MonkeysLegion\Serializer\Encoder\JsonEncoder;
 use MonkeysLegion\Serializer\Encoder\XmlEncoder;
 use MonkeysLegion\Serializer\Enum\NamingStrategy;
+use MonkeysLegion\Serializer\Exception\DeserializationException;
 use MonkeysLegion\Serializer\Metadata\MetadataFactory;
 use MonkeysLegion\Serializer\Naming\NameConverter;
 use MonkeysLegion\Serializer\Normalizer\CollectionNormalizer;
 use MonkeysLegion\Serializer\Normalizer\ObjectNormalizer;
+use MonkeysLegion\Serializer\Normalizer\TextRowConverter;
 
 use InvalidArgumentException;
 
 /**
- * Production serializer: object↔JSON/XML with attribute-driven configuration.
+ * Production serializer: object↔JSON/XML/CSV with attribute-driven configuration.
  *
  * Chains normalizers for object→array, then encoders for array→string.
  * Supports PHP 8.4 property hooks, readonly DTOs, backed enums, DateTimeInterface,
@@ -37,6 +40,7 @@ final class Serializer implements SerializerInterface
     private readonly ObjectNormalizer $objectNormalizer;
     private readonly CollectionNormalizer $collectionNormalizer;
     private readonly MetadataFactory $metadataFactory;
+    private readonly TextRowConverter $rowConverter;
 
     /** @var array<string, EncoderInterface> */
     private array $encoders;
@@ -58,10 +62,13 @@ final class Serializer implements SerializerInterface
         $this->objectNormalizer = new ObjectNormalizer($this->metadataFactory);
         $this->collectionNormalizer = new CollectionNormalizer($this->objectNormalizer);
 
+        $this->rowConverter = new TextRowConverter($this->metadataFactory);
+
         // Register built-in encoders
         $this->encoders = [];
         $this->registerEncoder(new JsonEncoder(prettyPrint: $prettyPrint));
         $this->registerEncoder(new XmlEncoder(defaultRootTag: $xmlRootTag));
+        $this->registerEncoder(new CsvEncoder());
 
         // Register custom encoders (override built-in if same format)
         foreach ($customEncoders as $encoder) {
@@ -101,6 +108,17 @@ final class Serializer implements SerializerInterface
         $encoder = $this->resolveEncoder($format);
         $decoded = $encoder->decode($data);
 
+        if ($format === 'csv') {
+            $rows = $this->convertRows($decoded, $class);
+            if (count($rows) !== 1) {
+                throw DeserializationException::invalidData(
+                    'expected one CSV row, got ' . count($rows) . '. Use deserializeList() for more',
+                );
+            }
+            $decoded = $rows[0];
+        }
+
+        /** @var array<string, mixed> $decoded */
         return $this->denormalize($decoded, $class, $ctx);
     }
 
@@ -143,12 +161,17 @@ final class Serializer implements SerializerInterface
             return $encoder->encode(['items' => $normalized]);
         }
 
+        if ($format === 'csv') {
+            /** @var array<string, mixed> $normalized The CSV encoder also takes a list. */
+            return $encoder->encode($normalized);
+        }
+
         // JSON handles arrays natively via json_encode
         return json_encode($normalized, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
     }
 
     /**
-     * Deserialize a JSON/XML string into a list of objects.
+     * Deserialize a JSON/XML/CSV string into a list of objects.
      *
      * @template T of object
      * @param class-string<T> $class
@@ -167,6 +190,10 @@ final class Serializer implements SerializerInterface
         // For XML, unwrap from root
         if ($format === 'xml' && isset($decoded['items']) && is_array($decoded['items'])) {
             $decoded = $decoded['items'];
+        }
+
+        if ($format === 'csv') {
+            $decoded = $this->convertRows($decoded, $class);
         }
 
         /** @var list<object> $result */
@@ -199,6 +226,16 @@ final class Serializer implements SerializerInterface
     }
 
     /**
+     * Convert a list of objects to CSV with a header row (shorthand).
+     *
+     * @param list<object> $objects
+     */
+    public function toCsv(array $objects, ?SerializationContext $context = null): string
+    {
+        return $this->serializeList($objects, 'csv', $context);
+    }
+
+    /**
      * Create an object from JSON string (shorthand).
      *
      * @template T of object
@@ -223,6 +260,18 @@ final class Serializer implements SerializerInterface
     }
 
     /**
+     * Create a list of objects from CSV with a header row (shorthand).
+     *
+     * @template T of object
+     * @param class-string<T> $class
+     * @return list<T>
+     */
+    public function fromCsv(string $csv, string $class, ?DeserializationContext $context = null): array
+    {
+        return $this->deserializeList($csv, $class, 'csv', $context);
+    }
+
+    /**
      * Get the metadata factory (for advanced use).
      */
     public function metadata(): MetadataFactory
@@ -241,6 +290,26 @@ final class Serializer implements SerializerInterface
     }
 
     // ── Internal ───────────────────────────────────────────────
+
+    /**
+     * Give the text cells of CSV rows the types of the class.
+     *
+     * @param array<array-key, mixed> $rows
+     * @param class-string            $class
+     * @return list<array<string, mixed>>
+     */
+    private function convertRows(array $rows, string $class): array
+    {
+        $result = [];
+        foreach ($rows as $row) {
+            if (is_array($row)) {
+                /** @var array<string, string> $row */
+                $result[] = $this->rowConverter->convert($row, $class);
+            }
+        }
+
+        return $result;
+    }
 
     private function registerEncoder(EncoderInterface $encoder): void
     {

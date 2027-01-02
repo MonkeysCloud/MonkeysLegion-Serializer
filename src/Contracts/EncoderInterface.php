@@ -12,7 +12,7 @@ declare(strict_types=1);
 namespace MonkeysLegion\Serializer\Contracts;
 
 /**
- * Encode/decode between associative arrays and formatted strings (JSON, XML).
+ * Encode/decode between associative arrays and formatted strings (JSON, XML, CSV).
  */
 interface EncoderInterface
 {
@@ -25,9 +25,9 @@ interface EncoderInterface
     public function encode(array $data, array $options = []): string;
 
     /**
-     * Decode a formatted string into an associative array.
+     * Decode a formatted string into an associative array, or into a list of rows.
      *
-     * @return array<string, mixed>
+     * @return array<array-key, mixed>
      */
     public function decode(string $data): array;
 

@@ -2,10 +2,10 @@
 # Serializer Configuration
 # ═══════════════════════════════════════════════════════════════
 #
-# Attribute-driven object↔JSON/XML serializer.
+# Attribute-driven object↔JSON/XML/CSV serializer.
 
 serializer {
-    # Default output format: json, xml
+    # Default output format: json, xml, csv
     default_format  = ${SERIALIZER_FORMAT:-json}
 
     # Property naming strategy: identity, snake_case, camelCase, kebab-case
@@ -34,5 +34,17 @@ serializer {
 
         # Default root element tag
         root_tag = "root"
+    }
+
+    csv {
+        # One character. Use ";" for Excel in many European countries.
+        delimiter = ","
+
+        # Byte order mark, so Excel reads UTF-8
+        bom = false
+
+        # Protect people who open the file in a spreadsheet: text that starts
+        # with = + - or @ gets a ' in front. Reading the file does not remove it.
+        escape_formulas = false
     }
 }

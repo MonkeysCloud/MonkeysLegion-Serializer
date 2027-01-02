@@ -1,6 +1,6 @@
 {
     "name": "monkeyscloud/monkeyslegion-serializer",
-    "description": "Attribute-driven object↔JSON/XML serializer for MonkeysLegion: property hooks, readonly DTOs, normalizer pipeline, naming strategies, PHPStan Level 9.",
+    "description": "Attribute-driven object↔JSON/XML/CSV serializer for MonkeysLegion: property hooks, readonly DTOs, normalizer pipeline, naming strategies, PHPStan Level 9.",
     "type": "library",
     "license": "MIT",
     "authors": [

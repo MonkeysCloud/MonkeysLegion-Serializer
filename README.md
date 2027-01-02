@@ -1,6 +1,6 @@
 # MonkeysLegion Serializer
 
-Attribute-driven **object↔JSON/XML** serializer for the MonkeysLegion v2 framework.
+Attribute-driven **object↔JSON/XML/CSV** serializer for the MonkeysLegion v2 framework.
 
 PHP 8.4 property hooks • readonly DTOs • backed enums • typed collections • serialization groups • naming strategies • polymorphic discriminators • PHPStan Level 9
 
@@ -230,6 +230,37 @@ $xml = $serializer->toXml($order);
 
 ---
 
+## CSV Support
+
+```php
+$csv = $serializer->toCsv($users);               // header row and one row per object
+$users = $serializer->fromCsv($csv, User::class); // list<User>
+```
+
+`serialize()`, `deserialize()`, `serializeList()` and `deserializeList()` take `'csv'` as well. Names, groups, date formats and transforms work as they do for JSON.
+
+- The columns are the serialized names, in the order in which the objects first use them.
+- `null` is an empty cell, booleans are `true` and `false`, and nested objects and arrays are JSON.
+- When reading, each cell gets the type of its property. An empty cell is `null` for a nullable property, `''` for a string, and otherwise the default of the property.
+- A wrong type, an empty cell for a required value, an open quote or a row with the wrong number of cells throws a `DeserializationException`.
+
+For another delimiter or line ending, give the serializer your own encoder:
+
+```php
+use MonkeysLegion\Serializer\Encoder\CsvEncoder;
+
+$serializer = new Serializer(customEncoders: [
+    new CsvEncoder(delimiter: ';', eol: "\r\n", bom: true, escapeFormulas: true),
+]);
+```
+
+> [!IMPORTANT]
+> A spreadsheet runs text that starts with `=`, `+`, `-` or `@` as a formula. Turn on `escapeFormulas` for files with text from users that people will open in Excel or Google Sheets. It puts a `'` in front, which stays when the file is read again.
+
+CSV works in memory. For very large exports, encode in parts.
+
+---
+
 ## Backed Enums
 
 ```php
@@ -357,6 +388,12 @@ serializer {
         version  = "1.0"
         encoding = "UTF-8"
         root_tag = "root"
+    }
+
+    csv {
+        delimiter       = ","
+        bom             = false
+        escape_formulas = false
     }
 }
 ```

@@ -12,6 +12,7 @@ declare(strict_types=1);
 namespace MonkeysLegion\Serializer\Provider;
 
 use MonkeysLegion\Serializer\Contracts\SerializerInterface;
+use MonkeysLegion\Serializer\Encoder\CsvEncoder;
 use MonkeysLegion\Serializer\Enum\NamingStrategy;
 use MonkeysLegion\Serializer\Serializer;
 
@@ -35,11 +36,21 @@ final class SerializerProvider
         $jsonConfig = is_array($config['json'] ?? null) ? $config['json'] : [];
         $xmlConfig = is_array($config['xml'] ?? null) ? $config['xml'] : [];
 
+        $csvConfig = is_array($config['csv'] ?? null) ? $config['csv'] : [];
+
         $prettyPrint = filter_var($jsonConfig['pretty_print'] ?? false, FILTER_VALIDATE_BOOLEAN);
         $xmlRootTag = is_string($xmlConfig['root_tag'] ?? null) ? $xmlConfig['root_tag'] : 'root';
 
+        $delimiter = is_string($csvConfig['delimiter'] ?? null) ? $csvConfig['delimiter'] : ',';
+
         return new Serializer(
             namingStrategy: $strategy,
+            customEncoders: [new CsvEncoder(
+                // "\t" in a config file can arrive as two characters.
+                delimiter: $delimiter === '\t' ? "\t" : $delimiter,
+                bom: filter_var($csvConfig['bom'] ?? false, FILTER_VALIDATE_BOOLEAN),
+                escapeFormulas: filter_var($csvConfig['escape_formulas'] ?? false, FILTER_VALIDATE_BOOLEAN),
+            )],
             prettyPrint: $prettyPrint,
             xmlRootTag: $xmlRootTag,
         );
